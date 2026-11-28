@@ -1,3 +1,4 @@
+package javaOOPprojectPackage;
 /*
     Author: Raheem Silvera
     awawawawa
@@ -8,7 +9,7 @@ public class FoodItem extends Product{
     public enum foodCategory{
         MEALS, SNACKS, BEVERAGES, DESSERTS, NOTHING
     }
-    private Date expiryDate;
+    private LocalDate expiryDate;
     private foodCategory category;
     private String ingredients;
     private boolean isPerishable;
@@ -16,16 +17,23 @@ public class FoodItem extends Product{
 
     public FoodItem(){
         super();
-        this.expiryDate = new Date();
+        this.expiryDate = LocalDate.now();
         this.category = foodCategory.NOTHING;
         this.ingredients = "N/A";
         this.isPerishable = false;
     }
 
     public FoodItem (int productID, String name, double price, String description, int qtyInStock,
-        boolean isActive, Date expiryDate, foodCategory category, String ingredients,
+        boolean isActive, LocalDate expiryDate, foodCategory category, String ingredients,
         boolean isPerishable){
         super(productID, name, price, description, qtyInStock, isActive);
+        if (expiryDate == null) {
+            throw new IllegalArgumentException("Expiry date cannot be null");
+        }else if (category == null) {
+            throw new IllegalArgumentException("Food category cannot be null");
+        }
+        validateString(ingredients, "Ingredients");
+        
         this.expiryDate = expiryDate;
         this.category = category;
         this.ingredients = ingredients;
@@ -40,7 +48,7 @@ public class FoodItem extends Product{
         this.isPerishable = f.isPerishable;
     }
 
-    public Date getExpiryDate() {
+    public LocalDate getExpiryDate() {
         return expiryDate;
     }
 
@@ -59,9 +67,10 @@ public class FoodItem extends Product{
     @Override
     public void showProductDetails(){
         super.Display();
-        System.out.println("Category: " + category + "Expiry Date: " + expiryDate + 
-        "Ingredient list: " + ingredients + "Perishable: " + isPerishable);
-
+        System.out.println("Category: " + category);
+        System.out.println("Expiry Date: " + expiryDate);
+        System.out.println("Ingredients: " + ingredients);
+        System.out.println("Perishable: " + isPerishable);
     }
     @Override 
     public long calculateRecordLength(){
@@ -70,32 +79,16 @@ public class FoodItem extends Product{
         return (((4 + 8 + 4 + 1 + 122 + 452) + (4 + 4 + 4 + 29 + 602 + 1)));
     }
     public boolean isExpired(){
-        LocalDate today = LocalDate.now();
-
-        if(expiryDate.getYear() < today.getYear() || 
-            expiryDate.getYear() == today.getYear() && 
-            expiryDate.getMonth() < today.getMonthValue() ||
-            expiryDate.getYear() == today.getYear() &&
-            expiryDate.getMonth() == today.getMonthValue() &&
-            expiryDate.getDay() < today.getDayOfMonth()){
-
-            return true;
-        } else {
-            return false;
-        }
+        return expiryDate.isBefore(LocalDate.now());
     }
     public void checkExpiryDate(){
-        LocalDate warningDate = LocalDate.now().plusDays(7);
-        LocalDate expiry = LocalDate.of(
-        expiryDate.getYear(),
-        expiryDate.getMonth(),
-        expiryDate.getDay());
-        
+        LocalDate today = LocalDate.now();
+
         if (isExpired()){
-            System.out.println("EXPIRED");
-        } else if (!expiry.isAfter(warningDate)) {
+            System.out.println("Expired");
+        } else if (!expiryDate.isAfter(today.plusDays(7))) {
             System.out.println("Expiring soon");
-        } else{
+        } else {
             System.out.println("Not expired");
         }
     }

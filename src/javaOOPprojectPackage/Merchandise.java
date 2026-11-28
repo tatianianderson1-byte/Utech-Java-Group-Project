@@ -1,7 +1,9 @@
+package javaOOPprojectPackage;
 /*
     Author: Raheem Silvera
     awawawawa
 */
+
 public class Merchandise extends Product{
     public enum merchType {
         FLAG, JERSEY, SHORTS, CLEATS, NOTHING
@@ -22,6 +24,13 @@ public class Merchandise extends Product{
     public Merchandise (int productID, String name, double price, String description, int qtyInStock,
         boolean isActive, String size, String team, String color, merchType type){
         super(productID, name, price, description, qtyInStock, isActive);
+        validateString(size, "Merchandise size");
+        validateString(team, "Team");
+        validateString(color, "Color");
+        if (type == null) {
+            throw new IllegalArgumentException("Merchandise type cannot be null");
+        }
+
         this.size = size;
         this.team = team;
         this.color = color;
@@ -52,19 +61,20 @@ public class Merchandise extends Product{
     public merchType getType() {
         return type;
     }
+
     @Override
     public void showProductDetails(){
         super.Display();
-        System.out.println("Size: " + size + "Team: " + team + 
-        "Color " + color + "Type: " + type);
+        System.out.println("Size: " + size);
+        System.out.println("Team: " + team);
+        System.out.println("Color: " + color);
+        System.out.println("Type: " + type);
     }
+
     @Override
     public long calculateRecordLength(){
         /*productid + price + qtyinstock + isActive + Name + Description
           size + team + color + type*/
         return (((4 + 8 + 4 + 1 + 122 + 452) + (14 + 152 + 92 + 23)));
-    }
-    public void checkSizeAvailability(){
-        
     }
 }

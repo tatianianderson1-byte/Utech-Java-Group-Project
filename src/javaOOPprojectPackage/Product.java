@@ -1,3 +1,4 @@
+package javaOOPprojectPackage;
 /*
     Author: Raheem Silvera
     awawawawa
@@ -22,6 +23,16 @@ public abstract class Product{
     //Primary
     public Product(int productID, String name, double price, String description, int qtyInStock,
         boolean isActive){
+        if (productID <= 0) {
+            throw new IllegalArgumentException("Product ID must be > 0");
+        }else if (price < 0) {
+            throw new IllegalArgumentException("Product price cannot be negative");
+        }else if (qtyInStock < 0) {
+            throw new IllegalArgumentException("Quantity in stock cannot be negative");
+        }
+        validateString(name, "Product name");
+        validateString(description, "Product description");
+
         this.productID = productID;
         this.name = name;
         this.price = price;
@@ -31,6 +42,9 @@ public abstract class Product{
     }
     //Copy
     public Product(Product p){
+        if (p == null) {
+            throw new IllegalArgumentException("Product cannot be null");
+        }
         this.productID = p.productID;
         this.name = p.name;
         this.price = p.price;
@@ -44,15 +58,12 @@ public abstract class Product{
         return productID;
     }
 
-    /*public void setProductID(int productID) {
-        this.productID = productID;
-    }*/
-
     public String getName() {
         return name;
     }
 
     public void setName(String name) {
+        validateString(name, "Product name");
         this.name = name;
     }
 
@@ -61,6 +72,9 @@ public abstract class Product{
     }
 
     public void setPrice(double price) {
+        if (price < 0) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
         this.price = price;
     }
 
@@ -69,15 +83,12 @@ public abstract class Product{
     }
 
     public void setDescription(String description) {
+        validateString(description, "Product description");
         this.description = description;
     }
 
     public int getQtyInStock() {
         return qtyInStock;
-    }
-
-    public void setQtyInStock(int qtyInStock) {
-        this.qtyInStock = qtyInStock;
     }
 
     public void setIsActive (boolean isActive){
@@ -88,22 +99,27 @@ public abstract class Product{
         return isActive;
     }
     public void Display(){
-        System.out.println("ID: " + productID + "Name: " + name + 
-            "Price: $" + price + "Description: " + description +"Quantity in Stock: " + qtyInStock);
+        System.out.println("Product ID: " + productID);
+        System.out.println("Name: " + name);
+        System.out.println("Price: $" + price);
+        System.out.println("Description: " + description);
+        System.out.println("Quantity in Stock: " + qtyInStock);
+        System.out.println("Active Status: " + (isActive ? "Active" : "Inactive"));
     }
     
     public abstract void showProductDetails();
     public abstract long calculateRecordLength();
 
-    public void addItem(Product p){
-
+    protected void validateString(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " cannot be null or empty");
+        }
     }
 
-    //if qty > 0 turn item active and add to the qty if not throw exception
+    //increase stock
     public void addStock(int quantity){
         if (quantity > 0){
             qtyInStock += quantity;
-            setIsActive(true);
         } else {
             throw new IllegalArgumentException ("Quantity must not be 0 or less");
         }
@@ -115,7 +131,7 @@ public abstract class Product{
             //illegal state beacuse the argument is valid but the inventory cant smth
             throw new IllegalStateException ("Insufficient stock available");
         } else {
-            setQtyInStock(qtyInStock - quantity);
+            qtyInStock -= quantity;
         }
     }
     //accepts value and checks if enough is there returns t/f
