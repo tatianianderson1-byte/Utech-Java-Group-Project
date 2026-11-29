@@ -17,8 +17,11 @@ public final class MatchOfficial extends Person {
     public boolean isAvailable() { return available; }
     public void setAvailable(boolean available) { this.available = available; }
 
-    @Override
-    public String roles() {
-        return officiatingRole;
-    }
+  
+
+	@Override
+	public String roles() {
+		return "MatchOfficial #: " + " ( " + getName() + " ) " +  getIdNumber() + "[officiatingRole=" + officiatingRole + ", rank=" + rank + ", available=" + available
+				+ "]";
+	}
 }

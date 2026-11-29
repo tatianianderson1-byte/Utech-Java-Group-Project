@@ -602,5 +602,16 @@ public class StadiumShop{
             System.err.println(e.getMessage());
         }
     }
+    
+    public void displayProducts() {
+    	System.out.println("\n--------Stadium Shop Inventory------");
+    	
+    	
+    	System.out.println("\n---Food Items---");
+    	retrieveFoodItemInventory();
+    	
+    	System.out.println("\n--------Stadium Shop Inventory------");
+    	retrieveMerchandiseInventory();
+    }
 }   
 

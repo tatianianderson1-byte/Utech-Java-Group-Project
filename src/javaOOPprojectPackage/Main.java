@@ -1,0 +1,500 @@
+package javaOOPprojectPackage;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.util.List;
+
+public class Main {
+	
+	    private static List<FootballTeam> teams = new ArrayList<>();
+	    private static List<Spectator> spectators = new ArrayList<>();
+	    private static StadiumFixtureManagement fixtureManager = new StadiumFixtureManagement();
+	    private static StadiumShop shop = new StadiumShop();
+	    private static LeagueCommissioner commissioner = new LeagueCommissioner("C001", "Devon Clarke", 45, "Male");
+
+	public static void main(String[] args) {
+		Scanner input = new Scanner(System.in);
+		MatchOperationsMenu matchMenu = new MatchOperationsMenu(fixtureManager,teams);
+		
+		try {
+			seedSampleData (teams, spectators, fixtureManager, commissioner);
+			
+		}catch(TeamException | FixtureException e)
+		{
+			System.out.println("Initial setup error: " + e.getMessage());
+		}
+		
+		while(true)
+		{
+			System.out.println("\n=== KPFL League & Match-Day Management System ===");
+            System.out.println("1. Match Results, Standings & Officials Menu");
+            System.out.println("2. Register Team & Approve Registration");
+            System.out.println("3. Add Player or Coach to Team");
+            System.out.println("4. Register Stadium & Schedule Fixture");
+            System.out.println("5. Search Team, Player, or Fixture");
+            System.out.println("6. Sell Ticket / Shop Transaction (15% GCT)");
+            System.out.println("7. Generate Management Reports (3 Reports)");
+            System.out.println("8. View Shop Inventory");
+            System.out.println("9. Demonstrate Polymorphism (Person Roles)");
+            System.out.println("0. Exit");
+            System.out.print("Choose an option: ");
+			
+			int choice;
+			if(input.hasNextLine())
+			{
+				String rawChoice = input.nextLine().trim();
+				choice = Integer.parseInt(rawChoice);
+			}else
+			{
+				choice = 0;
+			}
+			
+			try {
+				switch(choice)
+				{
+                    case 1:
+                        matchMenu.run(input);
+                        break;
+                    case 2:
+                        registerTeamFlow(input);
+                        break;
+                    case 3:
+                        addPersonnelFlow(input);
+                        break;
+                    case 4:
+                        registerStadiumAndFixtureFlow(input);
+                        break;
+                    case 5:
+                        searchMenuFlow(input);
+                        break;
+                    case 6:
+                        processTicketSaleFlow(input);
+                        break;
+                    case 7:
+                        printReports();
+                        break;
+                    case 8:
+                    	System.out.println("\n----Food Inventory----");
+                    	shop.retrieveFoodItemInventory();
+                    	
+                    	System.out.println("\n----Merchandise Inventory----");
+                    	shop.retrieveMerchandiseInventory();
+                    	
+                    	System.out.println("\n----Ticket Inventory----");
+                    	shop.retrieveTicketInventory(fixtureManager);
+                    	
+       
+                        break;
+                    case 9:
+                        showPolymorphismDemo();
+                        break;
+				case 0:
+					System.out.println("Closing KPFL Management System.");
+					input.close();
+					return;
+				default:
+					System.out.println("Choose a number from 0-9.");	
+					
+				}
+			}catch(TeamException | FixtureException | IllegalArgumentException | IllegalStateException e) {
+				System.out.println("Error: " + e.getMessage());
+			}
+			
+		}
+		
+	}
+	
+	private static void seedSampleData(List<FootballTeam> teams,List<Spectator> spectators,StadiumFixtureManagement fixtureManager,LeagueCommissioner commissioner)throws TeamException, FixtureException{
+		
+		Stadium stadium = new Stadium ("S1", "National Stadium", "Kingston", 35000, "Good");
+		fixtureManager.registerStadium(stadium);
+		
+		FootballTeam teamA = new FootballTeam("Cavalier FC", "Kingston", "T001", 25,"Pending");
+		teamA.addPlayer(new Player("P001", "Shaniel Thomas", 22, "Male", "Forward", 9, 0, "Available"));
+        teamA.addCoach(new Coach("CH01", "Rudolph Speid", 50, "Male", "UEFA A", "Head Coach", "T001"));
+        commissioner.approveRegistration(teamA);
+
+        FootballTeam teamB = new FootballTeam("Arnett Gardens FC", "Kingston", "T002", 25, "Pending");
+        teamB.addPlayer(new Player("P002", "Warner Brown", 23, "Male", "Striker", 11, 0, "Available"));
+        teamB.addCoach(new Coach("CH02", "Xavier Gilbert", 46, "Male", "CONCACAF A", "Head Coach", "T002"));
+        commissioner.approveRegistration(teamB);
+        
+        teams.add(teamA);
+        teams.add(teamB);
+        
+        fixtureManager.scheduleFixture("F001", teamA, teamB, "S1", LocalDateTime.of(2026, 12,6,17,0));
+		spectators.add(new Spectator("SP001", "Tanya Campbell", 26,"Female"));
+		
+		
+	}
+	
+	
+	private static void registerTeamFlow(Scanner input)throws TeamException{
+		System.out.println("Team name: ");
+		String name = input.nextLine().trim();
+		System.out.println("Parish: ");
+		String parish = input.nextLine().trim();
+		System.out.println("Registration Number: ");
+		String regNo = input.nextLine().trim();
+		System.out.println("Squad size: ");
+		int squadSize;
+		
+		try{
+			squadSize = Integer.parseInt(input.nextLine().trim());
+		}catch (NumberFormatException e)
+		{
+			System.out.println("Invalid squad size.Enter a whole number. ");
+			return;
+		}
+		
+		FootballTeam team = new FootballTeam(name,parish,regNo,squadSize,"Pending");
+		teams.add(team);
+		System.out.println("Team registered with status Pending.");
+		
+		System.out.println("Approve registeration now? (yes/no");
+		String approve = input.nextLine().trim();
+		if(approve.equalsIgnoreCase("Yes")) {
+			commissioner.approveRegistration(team);
+			System.out.println("Team approved and set to Registered.");
+		}
+		
+		
+	}
+	
+	private static void addPersonnelFlow(Scanner input)throws TeamException{
+		System.out.print("Enter team registration number or name: ");
+		String teamQuery = input.nextLine().trim();
+		
+		FootballTeam team = findItem(teamQuery);
+		
+		if(team == null) {
+			throw new TeamException("Team not found: " + teamQuery);
+		}
+		
+		System.out.println("1. Add player");
+		System.out.println("2. Add Coach");
+		System.out.print("Choose");
+		int type = Integer.parseInt(input.nextLine().trim());
+		
+		System.out.println("ID number: ");
+		String id = input.nextLine().trim();
+		System.out.println("name: ");
+		String name = input.nextLine().trim();
+		System.out.println("ID numner: ");
+		int age;
+		
+		try{
+			age = Integer.parseInt(input.nextLine().trim());
+		
+		}catch(NumberFormatException e) {
+			System.out.println("Age must be a whole number.");
+			return;
+		}
+		System.out.println("Gender: ");
+		String gender = input.nextLine().trim();
+		
+		if(type == 1)
+		{
+			System.out.print("Position: ");
+			String position = input.nextLine().trim();
+			System.out.print("Jersey number: ");
+			
+			int jersey = 0;
+			
+			try{
+				jersey = Integer.parseInt(input.nextLine().trim());
+			}catch(NumberFormatException e) {
+				System.out.println("Jersey number must be a whole number.");
+			}
+			System.out.print("Playing status: ");
+			String status = input.nextLine().trim();
+			
+			
+			Player player = new Player(id, name, age, gender, position, jersey, 0, status);
+			team.addPlayer(player);
+			
+			System.out.print("Player added to  " + team.getTeamName() + ".");
+			
+		}else if(type == 2) {
+			System.out.print("Qualification: ");
+			String qualification = input.nextLine().trim();
+			System.out.print("Coaching role: ");
+			String role  = input.nextLine().trim();
+			
+			Coach coach = new Coach(id, name, age, gender, qualification,role,team.getRegistrationNumber());
+			team.addCoach(coach);
+			System.out.println("Coach added to " + team.getTeamName()+ ".");
+			
+		}else {
+			System.out.println("Ivalid choice.");
+		}
+		
+	}
+	
+	
+	
+	private static void registerStadiumAndFixtureFlow(Scanner input)throws FixtureException{
+		System.out.println("1.Register a new stadium ");
+		System.out.println("2.Schedule a fixture");
+		System.out.println("Choose: ");
+		int action = Integer.parseInt(input.nextLine().trim());
+		
+		if(action == 1)
+		{
+			System.out.println("Stadium ID: ");
+			String id = input.nextLine().trim();
+			System.out.println("Stadium name: ");
+			String name = input.nextLine().trim();
+			System.out.println("Location: ");
+			String location = input.nextLine().trim();
+			System.out.println("Seating capacity: ");
+			int capacity = 0;
+			
+			try{
+				capacity= Integer.parseInt(input.nextLine().trim());
+			}catch(NumberFormatException e )
+			{
+				System.out.println("Capacity must be a whole number.");
+			}
+			System.out.println("Field condition: ");
+			String condition = input.nextLine().trim();
+			
+			Stadium stadium = new Stadium(id, name, location, capacity, condition);
+			fixtureManager.registerStadium(stadium);
+			System.out.println ("Stadium registered.");
+		}else if(action == 2)
+		{
+			System.out.println("Fixture ID: ");
+			String fixtureId = input.nextLine().trim();
+			System.out.println("Home team registration # or name: ");
+			String homeReg = input.nextLine().trim();
+			System.out.println("Away team registration #: ");
+			String awayReg = input.nextLine().trim();
+			System.out.println("Stadium ID: ");
+			String stadiumId = input.nextLine().trim();
+			
+			FootballTeam home = findItem(homeReg);
+			FootballTeam away = findItem(awayReg);
+			
+			if(home == null || away == null) {
+				throw new FixtureException("Home or away team was not found.");
+			}
+			
+			if(home == away)
+			{
+				throw new FixtureException("A team cannot play against itself.");
+			}
+			
+			LocalDateTime kickoff = LocalDateTime.now().plusDays(1).withHour(16).withMinute(0).withNano(0);
+			fixtureManager.scheduleFixture(fixtureId, home, away, stadiumId, kickoff);
+			System.out.println("Fixture scheduled for  " + kickoff + ".");
+		
+			
+		}else {
+			System.out.println("Invalid chocie.");
+		}
+		
+		
+		
+	}
+	
+	private static void searchMenuFlow(Scanner input) throws FixtureException{
+		
+		System.out.println("1.Search team");
+		System.out.println("2.Search player");
+		System.out.println("3. Search Fixture ");
+		System.out.println("Choose: ");
+		int option = Integer.parseInt(input.nextLine().trim());
+		
+		if(option == 1)
+		{
+			System.out.println("1.Enter team registration number or name: ");
+			String query = input.nextLine().trim();
+			
+			FootballTeam found = findItem(query);
+			if(found == null)
+			{
+				System.out.println("No team found matching " + query + ".");
+			}else {
+				found.display();
+			}
+			
+		}else if (option == 2)
+		{
+			System.out.println("Enter player ID or name ");
+			String query = input.nextLine().trim();
+			boolean foundPlayer = false;
+			
+			for(FootballTeam team : teams ) {
+				Player byId = team.findById(query);
+				if(byId != null) {
+					System.out.println("Team: " + team.getTeamName() + "|" + byId.roles());
+					foundPlayer = true;
+					break;
+				}
+				for(Player p : team.getPlayers()) {
+					if(p.getName().equalsIgnoreCase(query)) {
+						System.out.println("Team: " + team.getTeamName() + "|" + p.roles());
+						foundPlayer = true;
+						break;
+					}
+				}
+				if(foundPlayer) {
+					break;
+				}
+			}
+			if(!foundPlayer) {
+			System.out.println("No players found matching " + query + ".");}
+				
+		}else if(option == 3)
+		{
+			System.out.println("Enter fixture ID: "  );
+			String fixtureId = input.nextLine().trim();
+			
+			Fixture fixture = fixtureManager.findFixture(fixtureId);
+			
+			if(fixture == null) {
+			System.out.println("Fixture not found:");
+			}else{
+				
+			}
+				System.out.println("Fixture found");
+				System.out.println(fixture);
+			}else{
+				System.out.println("Invalid choice. ");
+			}
+		
+	}
+	
+	private static FootballTeam findItem(String item) {
+		if(item == null || item.trim().isEmpty()) {
+		return null;
+		}
+		
+	String query = item.trim();
+	for(FootballTeam team : teams ) {
+		
+		boolean regMatch = team.getRegistrationNumber()!=null && team.getRegistrationNumber().equalsIgnoreCase(query);
+		boolean nameMatch = team.getTeamName()!=null && team.getTeamName().equalsIgnoreCase(query);
+		if(regMatch || nameMatch)
+		{
+			return team;
+		}
+	}
+	return null;
+	
+}
+	private static void processTicketSaleFlow(Scanner input) {
+		if(spectators.isEmpty() || fixtureManager.getFixtures().isEmpty()) {
+			System.out.println("Need at least one spectator and one fixture. " );
+			return;
+		}
+		
+		System.out.println("sale ID: ");
+		int saleId;
+		
+		try{
+			saleId = Integer.parseInt(input.nextLine().trim());
+		}catch(NumberFormatException e) {
+			System.out.println("Sale ID must be whole number");
+			return;
+		}
+		System.out.println("Ticket ID ");
+		int ticketId = Integer.parseInt(input.nextLine().trim());
+		
+
+		int qty = 1;
+		
+		
+		System.out.println("Payment received($): ");
+		
+		double paid;
+		
+		try{
+			paid = Double.parseDouble(input.nextLine().trim());
+			
+		}catch (NumberFormatException e) {
+            System.out.println("Payment must be a valid amount.");
+            return;
+        }
+		
+		Ticket ticket = new Ticket(ticketId, fixtureManager.getFixtures().get(0), 1200.00, "Bleachers", "General");
+		Transaction tx = new Transaction(saleId, LocalDate.now());
+		
+		tx.addItem(new TransactionItem(ticket));
+		
+		tx.setPaymentReceived(paid);
+		
+		try {
+			shop.processTransaction(spectators.get(0), tx);
+		}catch(Exception e) {
+			System.out.println("Transaction failed: " + e.getMessage());
+		}
+		
+		
+		tx.displayTransactionDetails();
+	}
+	
+	
+	private static void printReports()throws TeamException{
+		System.out.println("\n---Report 1: League Standings---");
+		List<FootballTeam> standings = LeagueStandings.calculate(teams,  fixtureManager.getFixtures());
+		for (int i=0;i<standings.size(); i++)
+		{
+			FootballTeam t = standings.get(i);
+			System.out.println((i+1) + "." + t.getTeamName() + "(" + t.getParish() + ") - " + t.getPoints() + "pts");
+			
+		}
+		
+		System.out.println("\n---Report 2: Fixture & Stadiums---");
+		for (Fixture f : fixtureManager.getFixtures()){
+			System.out.println(f);
+		}
+		
+		System.out.println("\n---Report 3. Stadium Shop GCT & Inventory---");
+		System.out.println("GCT Rate: " + shop.gettaxRate()* 100 + "%");
+		
+		
+		System.out.println("\n--- Food Inventory ---");
+        shop.retrieveFoodItemInventory();
+
+        System.out.println("\n--- Merchandise Inventory ---");
+        shop.retrieveMerchandiseInventory();
+
+        System.out.println("\n--- Ticket Inventory ---");
+        shop.retrieveTicketInventory(fixtureManager);
+    }
+		
+		
+	
+	private static void showPolymorphismDemo() throws TeamException,FixtureException
+	{
+		Person coachPerson = new Coach("CH03", "Andrew Edwards", 44, "Male", "UEFA B", "Assistant Coach", "T001");
+		Person playerPerson = new Player("P003", "Kaheim Dixon", 23, "Male", "Winger", 7,0,"Available");
+		Person officialPerson = new MatchOfficial("M001", "Denae Francis", 34, "Female", "Referee","FIFA");
+	
+		List<Person>people = new ArrayList<>();
+		people.add(commissioner);
+		people.add(coachPerson);
+		people.add(playerPerson);
+		people.add(officialPerson);
+		if(!spectators.isEmpty())
+		{
+			people.add(spectators.get(0));
+		}
+		
+		System.out.println("\n---Polymorphism Demo (Person.roles())---");
+		for(Person person:people)
+		{
+			System.out.println(person.roles());
+		}
+	}
+	
+	
+	
+	
+}
+	
+

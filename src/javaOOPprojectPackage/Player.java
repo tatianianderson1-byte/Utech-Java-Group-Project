@@ -11,13 +11,19 @@ public class Player extends Person {
 	private String playingStatus;
 	
 	//primary constructor
-	public Player(String idNumber, String name, int age, String gender,String position, int jerseynumber, int goals, String playingStatus)
+	public Player(String idNumber, String name, int age, String gender,String position, int jerseynumber, int goals, String playingStatus)throws TeamException
 	{
 		super(idNumber,name,age,gender);
+		
+		if(age<0)
+		{
+			throw new TeamException("Age cannot be negative.");
+		}
 		this.position = position;
 		this.jerseynumber=jerseynumber;
 		this.goals=goals;
 		this.playingStatus=playingStatus;
+		validatePlayer();
 		
 	}
 	
@@ -25,7 +31,7 @@ public class Player extends Person {
 	{
 		if(getAge() < minimum_age)
 		{
-			throw new TeamException("Player must be at least " + minimum_age + "years old");
+			throw new TeamException("Player must be at least " + minimum_age + " years old");
 		}
 	}
 	
@@ -67,7 +73,11 @@ public class Player extends Person {
 		return goals;
 	}
 
-	public void setGoals(int goals) {
+	public void setGoals(int goals)throws TeamException{
+		if(goals < 0)
+		{
+			throw new TeamException("Goals cannot be negative");
+		}
 		this.goals = goals;
 	}
 
