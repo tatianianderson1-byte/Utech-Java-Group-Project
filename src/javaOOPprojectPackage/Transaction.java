@@ -59,10 +59,10 @@ public class Transaction{
     public int getItemCount() {
         return itemCount;
     }
-    public boolean isCompleted() {
+    public boolean getIsCompleted() {
         return completed;
     }
-    public boolean isCancelled() {
+    public boolean getIsCancelled() {
         return cancelled;
     }
 
@@ -75,6 +75,8 @@ public class Transaction{
             throw new IllegalArgumentException ("No items");
         } else if (itemCount >= items.length){
             throw new IllegalStateException("No more items can be added");
+        }else if (item.getTicket() != null && containsTicket(item.getTicket())) {
+            throw new IllegalArgumentException("Ticket is already in this transaction");
         }
         items[itemCount] = item;
         itemCount++;
@@ -147,17 +149,34 @@ public class Transaction{
             cancelled = true;
         }
     }
-        public TransactionItem getItem(int index) {
+    public TransactionItem getItem(int index) {
         if (index < 0 || index >= itemCount) {
             throw new IndexOutOfBoundsException("Invalid transaction item index");
         }
         return items[index];
     }
 
+
+    //prevents multiple tickets of the same ID being added to the transaction
+    public boolean containsTicket(Ticket ticket) {
+        if (ticket == null) {
+            throw new IllegalArgumentException("Ticket cannot be null");
+        }
+        for (int x = 0; x < itemCount; x++) {
+            Ticket existingTicket = items[x].getTicket();
+
+            if (existingTicket != null &&existingTicket.getTicketID() == ticket.getTicketID()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void displayTransactionDetails(){
         System.out.println("Sale ID: " + saleID);
-        System.out.printf("Subtotal: $%.2f%n", calculateSubtotal());
-        System.out.printf("Tax: $%.2f%n", calculateTax());
+        System.out.printf("Subtotal: $%.2f%n", calculatePreTaxAmount());
+        System.out.printf("GCT (15%): $%.2f%n", calculateTax());
+        System.out.printf("Total: $%.2f%n", calculateSubtotal());
         System.out.println("Transaction Date: " + transactionDate);
         System.out.printf("Payment Received: $%.2f%n", paymentReceived);
         if (cancelled) {

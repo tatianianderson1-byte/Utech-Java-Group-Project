@@ -10,6 +10,7 @@ public class Ticket {
     private String seatingCategory;
     private String accessType;
     private boolean isUsed; 
+    private boolean isSold;
 
     public Ticket(int ticketID, Fixture fixture, double price, String seatingCategory,
         String accessType){
@@ -36,6 +37,7 @@ public class Ticket {
         this.accessType = accessType;
         //no new ticket can be used so defaut false
         this.isUsed = false;
+        this.isSold = false;
     }
 
     public int getTicketID(){
@@ -61,15 +63,32 @@ public class Ticket {
     public boolean getIsUsed(){
         return isUsed;
     }
+    public boolean getIsSold(){
+        return isSold;
+    }
+
+    public void markAsSold() {
+        if (isSold) {
+            throw new IllegalStateException("Ticket has already been sold");
+        }
+        isSold = true;
+    }
 
     public void validateTicket() {
         if (isUsed) {
             throw new IllegalStateException("Ticket has already been used");
-            }
+        } else if (isSold) {
+            throw new IllegalStateException("Ticket has already been sold");
+        }
     }
 
     public void markAsUsed(){
-        validateTicket();
+        if (isUsed) {
+            throw new IllegalStateException("Ticket has already been used");
+        } else if (!isSold) {
+            throw new IllegalStateException("Ticket has not been sold");
+        }
+
         isUsed = true;
     }
 

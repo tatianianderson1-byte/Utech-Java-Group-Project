@@ -18,7 +18,6 @@ public class TransactionItem{
         if (quantity <= 0){
             throw new IllegalArgumentException("Quantity must be greater than 0");
         }
-    
         this.product = product;
         this.quantity = quantity;
         //priceAtPurchase is set to the product's price at the time of purchase
@@ -26,16 +25,12 @@ public class TransactionItem{
         this.ticket = null; // No ticket associated with product
     }
 
-    public TransactionItem(Ticket ticket, int quantity){
+    public TransactionItem(Ticket ticket){
         if (ticket == null){
             throw new IllegalArgumentException("Ticket cannot be null");
         }
-        if (quantity <= 0){
-            throw new IllegalArgumentException("Quantity must be greater than 0");
-        }
-    
         this.ticket = ticket;
-        this.quantity = quantity;
+        this.quantity = 1; // Tickets are sold individually
         //priceAtPurchase is set to the ticket's price at the time of purchase
         this.priceAtPurchase = ticket.getPrice();
         this.product = null; // No product associated with ticket
@@ -49,9 +44,11 @@ public class TransactionItem{
     public int getQuantity() {
         return quantity;
     }
-
     public double calculateLineTotal(){
         return priceAtPurchase * quantity;
+    }
+    public double getPriceAtPurchase() {
+        return priceAtPurchase;
     }
 
     public void displayItemDetails(){

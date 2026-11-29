@@ -13,9 +13,6 @@ import java.time.LocalDate;
 public class StadiumShop{
     private final double taxRate = 0.15;
 
-    public StadiumShop(){
-
-    }
     public double gettaxRate(){
         return taxRate;
     }
@@ -49,6 +46,7 @@ public class StadiumShop{
             Merchandise.merchType.valueOf(file.readUTF())/*type*/
         );
     }
+    // Read a Ticket object from the RandomAccessFile
     private Ticket readTicket(RandomAccessFile file, StadiumFixtureManagement fixtureManagement) 
         throws IOException, FixtureException {
         if (fixtureManagement == null) {
@@ -62,14 +60,18 @@ public class StadiumShop{
             fixture/*fixture*/,
             file.readDouble()/*price*/,
             file.readUTF()/*seatingCategory*/,
-            file.readUTF()/*accessType*/
-        );
-        if (file.readBoolean()/*isUsed*/){
+            file.readUTF()/*accessType*/);
+        boolean isUsed = file.readBoolean();
+        boolean isSold = file.readBoolean();
+        if (isSold) {
+            ticket.markAsSold();
+        }
+        if (isUsed) {
             ticket.markAsUsed();
         }
         return ticket;
     }
-
+    // Write a FoodItem object to the RandomAccessFile
     private void writeFoodItem(RandomAccessFile file, FoodItem food) throws IOException {
         file.writeInt(food.getProductID());
         file.writeUTF(food.getName());
@@ -82,7 +84,7 @@ public class StadiumShop{
         file.writeUTF(food.getIngredients());
         file.writeBoolean(food.getIsPerishable());
     }
-
+    // Write a Merchandise object to the RandomAccessFile
     private void writeMerchandise(RandomAccessFile file, Merchandise merch) throws IOException {
         file.writeInt(merch.getProductID());
         file.writeUTF(merch.getName());
@@ -95,7 +97,7 @@ public class StadiumShop{
         file.writeUTF(merch.getColor());
         file.writeUTF(merch.getType().name());
     }
-
+    // Write a Ticket object to the RandomAccessFile
     private void writeTicket(RandomAccessFile file, Ticket ticket) throws IOException {
         file.writeInt(ticket.getTicketID());
         file.writeUTF(ticket.getFixture().getId());
@@ -103,26 +105,27 @@ public class StadiumShop{
         file.writeUTF(ticket.getSeatingCategory());
         file.writeUTF(ticket.getAccessType());
         file.writeBoolean(ticket.getIsUsed());
+        file.writeBoolean(ticket.getIsSold());
     }
-
+    // Count the number of tickets sold for a specific fixture
     private int countTicketsSold(Fixture fixture) {
         if (fixture == null) {
             throw new IllegalArgumentException("Fixture cannot be null");
         }
-
         int ticketsSold = 0;
-
         try (RandomAccessFile file = new RandomAccessFile("tickets.dat", "r")) {
             while (file.getFilePointer() < file.length()) {
-                int ticketID = file.readInt();
+                file.readInt(); // Skip ticket ID
                 String fixtureID = file.readUTF();
 
                 file.readDouble();    // Skip price
                 file.readUTF();       // Skip seating category
                 file.readUTF();       // Skip access type
-                file.readBoolean();   // Skip used status
+                file.readBoolean(); // Skip used status
+                boolean isSold = file.readBoolean(); // Read sold status
 
-                if (fixtureID.equalsIgnoreCase(fixture.getId())) {
+                //string fixture id so check strings ignoring case sensitivity
+                if (fixtureID.equalsIgnoreCase(fixture.getId()) && isSold) {
                     ticketsSold++;
                 }
             }
@@ -131,7 +134,7 @@ public class StadiumShop{
         }
         return ticketsSold;
     }
-
+    // Store products in their respective inventory files
     public void storeProduct(Product p){
         if (p == null) {
             throw new IllegalArgumentException("Product cannot be null");
@@ -139,33 +142,21 @@ public class StadiumShop{
         if (p instanceof FoodItem){
             try (RandomAccessFile file = new RandomAccessFile ("fooditems.dat", "rw")){
                 file.seek(0);
-
                 while (file.getFilePointer() < file.length()) {
                     FoodItem existingFood = readFoodItem(file);
-
                     if (existingFood.getProductID() == p.getProductID()) {
-                        throw new IllegalArgumentException("Product ID already exists");
+                        throw new StadiumShopException("FoodItem ID already exists: " 
+                        + p.getName());
                     }
                 }
 
                 FoodItem food = (FoodItem) p;
                 
                 file.seek(file.length());
-                file.writeInt(p.getProductID());
-                file.writeUTF(p.getName());
-                file.writeDouble(p.getPrice());
-                file.writeUTF(p.getDescription());
-                file.writeInt(p.getQtyInStock());
-                file.writeBoolean(p.getIsActive());
-                file.writeUTF(food.getExpiryDate().toString());
-                file.writeUTF(food.getCategory().name());
-                file.writeUTF(food.getIngredients());   
-                file.writeBoolean(food.getIsPerishable());
-
+                writeFoodItem(file, food);
             } catch (IOException e) {
                 System.err.println (e.getMessage());
             }
-
         } else if (p instanceof Merchandise){
             try (RandomAccessFile file = new RandomAccessFile("merchandise.dat", "rw")) {
                 file.seek(0);
@@ -174,24 +165,14 @@ public class StadiumShop{
                     Merchandise existingMerch = readMerchandise(file);
 
                     if (existingMerch.getProductID() == p.getProductID()) {
-                        throw new IllegalArgumentException("Product ID already exists");
+                        throw new StadiumShopException("Merchandise ID already exists: " 
+                        + p.getName());
                     }
                 }
-
                 Merchandise merch = (Merchandise) p;
 
                 file.seek(file.length());
-                file.writeInt(p.getProductID());
-                file.writeUTF(p.getName());
-                file.writeDouble(p.getPrice());
-                file.writeUTF(p.getDescription());
-                file.writeInt(p.getQtyInStock());
-                file.writeBoolean(p.getIsActive());
-                file.writeUTF(merch.getSize());
-                file.writeUTF(merch.getTeam());
-                file.writeUTF(merch.getColor());
-                file.writeUTF(merch.getType().name());
-
+                writeMerchandise(file, merch);
             } catch (IOException e) {
                System.err.println (e.getMessage());
             }
@@ -211,7 +192,8 @@ public class StadiumShop{
             while (file.getFilePointer() < file.length()){
                 ticketID = file.readInt();
                 if (ticketID == t.getTicketID()){
-                    throw new IllegalArgumentException ("Ticket id already exists");
+                    throw new StadiumShopException("Ticket ID already exists: " 
+                    + t.getTicketID());
                 }
                 //Skip remaining fields to next record since only checking ticketId 
                 file.readUTF();       // Fixture ID
@@ -219,17 +201,10 @@ public class StadiumShop{
                 file.readUTF();       // Seat Category
                 file.readUTF();       // Access Type
                 file.readBoolean();   // Use Status
+                file.readBoolean();   // Sell Status
             }
-
             file.seek(file.length());
-            file.writeInt(t.getTicketID());
-            file.writeUTF(t.getFixture().getId());
-            file.writeDouble(t.getPrice());
-            file.writeUTF(t.getSeatingCategory());
-            file.writeUTF(t.getAccessType());
-            file.writeBoolean(t.getIsUsed());
-            
-
+            writeTicket(file, t);
         } catch (IOException e) {
            System.err.println (e.getMessage());
         }
@@ -274,76 +249,115 @@ public class StadiumShop{
         }
     }
 
-    private void updateFoodItemInventory(FoodItem updatedFood) {
+    private void updateFoodItemInventory(FoodItem updatedFood) throws IOException {
         if (updatedFood == null) {
             throw new IllegalArgumentException("Updated food item cannot be null");
         }
-        boolean success = false;
+
         boolean found = false;
         try (RandomAccessFile original = new RandomAccessFile("fooditems.dat", "r");
             RandomAccessFile temp = new RandomAccessFile("fooditems_temp.dat", "rw")) {
 
             temp.setLength(0);
-
             while (original.getFilePointer() < original.length()) {
                 FoodItem food = readFoodItem(original);
+
                 if (food.getProductID() == updatedFood.getProductID()) {
                     food = updatedFood;
                     found = true;
                 }
                 writeFoodItem(temp, food);
             }
-            
-            success = found;
-
-        } catch (IOException e) {
-            System.err.println(e.getMessage());
         }
-        if (success) {
-            try {
-                Files.move(java.nio.file.Paths.get("fooditems_temp.dat"),
-                    java.nio.file.Paths.get("fooditems.dat"), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-                System.err.println(e.getMessage());
-            }
+        if (!found) {
+            throw new StadiumShopException("Food item not found in inventory");
         }
+        Files.move(
+            java.nio.file.Paths.get("fooditems_temp.dat"),
+            java.nio.file.Paths.get("fooditems.dat"),
+            StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private void updateMerchandiseInventory(Merchandise updatedMerch) {
+    private void updateMerchandiseInventory(Merchandise updatedMerch) throws IOException {
         if (updatedMerch == null) {
             throw new IllegalArgumentException("Updated merchandise cannot be null");
         }
-        boolean success = false;
+
         boolean found = false;
         try (RandomAccessFile original = new RandomAccessFile("merchandise.dat", "r");
             RandomAccessFile temp = new RandomAccessFile("merchandise_temp.dat", "rw")) {
 
             temp.setLength(0);
-
             while (original.getFilePointer() < original.length()) {
                 Merchandise merch = readMerchandise(original);
+
                 if (merch.getProductID() == updatedMerch.getProductID()) {
                     merch = updatedMerch;
                     found = true;
                 }
                 writeMerchandise(temp, merch);
             }
-            
-            success = found;
-
-        } catch (IOException e) {
-            System.err.println(e.getMessage());
         }
-        if (success) {
-            try {
-                Files.move(java.nio.file.Paths.get("merchandise_temp.dat"),
-                    java.nio.file.Paths.get("merchandise.dat"), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-                System.err.println(e.getMessage());
-            }
+        if (!found) {
+            throw new StadiumShopException("Merchandise not found in inventory");
         }
+        Files.move(
+            java.nio.file.Paths.get("merchandise_temp.dat"),
+            java.nio.file.Paths.get("merchandise.dat"),
+            StandardCopyOption.REPLACE_EXISTING);
     }
 
+    private void updateTicketInventory(Ticket updatedTicket) throws IOException {
+        if (updatedTicket == null) {
+            throw new IllegalArgumentException("Updated ticket cannot be null");
+        }
+        boolean found = false;
+
+        try (RandomAccessFile original = new RandomAccessFile("tickets.dat", "r");
+            RandomAccessFile temp = new RandomAccessFile("tickets_temp.dat", "rw")) {
+
+            temp.setLength(0);
+
+            while (original.getFilePointer() < original.length()) {
+                int ticketID = original.readInt();
+                String fixtureID = original.readUTF();
+                double price = original.readDouble();
+                String seatingCategory = original.readUTF();
+                String accessType = original.readUTF();
+                boolean isUsed = original.readBoolean();
+                boolean isSold = original.readBoolean();
+
+                if (ticketID == updatedTicket.getTicketID()) {
+                    isSold = updatedTicket.getIsSold();
+                    found = true;
+                }
+
+                temp.writeInt(ticketID);
+                temp.writeUTF(fixtureID);
+                temp.writeDouble(price);
+                temp.writeUTF(seatingCategory);
+                temp.writeUTF(accessType);
+                temp.writeBoolean(isUsed);
+                temp.writeBoolean(isSold);
+            }
+
+        } catch (IOException e) {
+            throw new IOException("Failed to update ticket inventory: " + e.getMessage());
+        }
+        if (!found) {
+            throw new StadiumShopException("Ticket not found in inventory");
+        }
+            try {
+                Files.move(
+                    java.nio.file.Paths.get("tickets_temp.dat"),
+                    java.nio.file.Paths.get("tickets.dat"),
+                    StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                throw new IOException("Failed to replace ticket inventory file: " + e.getMessage());
+            }
+    }
+        
+    
     public FoodItem searchFoodItem(int productID) {
         if (productID <= 0) {
             throw new IllegalArgumentException("Product ID must be positive");
@@ -387,23 +401,21 @@ public class StadiumShop{
 
         return null;
     }
-    // might not need
 
-    public void displayProducts() {
-        System.out.println("- - - - Food Items - - - -");
-        retrieveFoodItemInventory();
-        System.out.println("\n- - - - Merchandise - - - -");
-        retrieveMerchandiseInventory();
-    }
-
-    public void processTransaction(Spectator spectator, Transaction transaction){
+    public void processTransaction(Spectator spectator, Transaction transaction) throws IOException {
         if (spectator == null) {
             throw new IllegalArgumentException("Spectator cannot be null");
         } else if (transaction == null) {
             throw new IllegalArgumentException("Transaction cannot be null");
-        }
+        } else if (transaction.getIsCompleted() || transaction.getIsCancelled()) {
+            throw new StadiumShopException("Transaction is already completed or cancelled");
+        } else if (transaction.getItemCount() == 0) {
+            throw new StadiumShopException("Transaction has no items");
+        } else if (!transaction.validatePayment()) {
+            throw new StadiumShopException("Insufficient payment");
+        } 
 
-        //Checks whether each product is active and has enough stock.
+        // Checks whether each product is active and has enough stock.
         for (int x = 0; x < transaction.getItemCount(); x++) {
             TransactionItem item = transaction.getItem(x);
 
@@ -411,9 +423,8 @@ public class StadiumShop{
                 Product product = item.getProduct();
 
                 if (!product.checkAvailability(item.getQuantity())) {
-                    throw new IllegalStateException(
-                        "Insufficient stock for product: " + product.getName()
-                    );
+                    throw new StadiumShopException(
+                        "Insufficient stock for product: " + product.getName());
                 }
             } else if (item.getTicket() != null) {
                 Ticket ticket = item.getTicket();
@@ -426,13 +437,12 @@ public class StadiumShop{
                 int requested = countTicketsInTransaction(transaction, fixture);
 
                 if (alreadySold + requested > capacity) {
-                    throw new IllegalStateException(
+                    throw new StadiumShopException(
                         "Ticket sales would exceed stadium capacity for fixture: "
                         + fixture.getId());
                 }
             }
         }
-
         transaction.completeTransaction();
 
         for (int x = 0; x < transaction.getItemCount(); x++) {
@@ -447,13 +457,22 @@ public class StadiumShop{
                     updateMerchandiseInventory((Merchandise) product);
                 }
             } else if (item.getTicket() != null) {
-                // Store purchased tickets here.
+                Ticket ticket = item.getTicket();
+                ticket.markAsSold();
+                updateTicketInventory(ticket);
             }
         }
 
+        recordTransaction(spectator, transaction);
+        for (int x = 0; x < transaction.getItemCount(); x++) {
+            TransactionItem item = transaction.getItem(x);
+
+            if (item.getTicket() != null) {
+                recordSpectatorTicket(spectator, item.getTicket());
+                spectator.addTicket(item.getTicket());
+            }
+        }
         spectator.addTransaction(transaction);
-
-
     }
     private int countTicketsInTransaction(Transaction transaction, Fixture fixture) {
         int total = 0;
@@ -463,24 +482,125 @@ public class StadiumShop{
 
             if (item.getTicket() != null &&
                 item.getTicket().getFixture().getId().equalsIgnoreCase(fixture.getId())) {
-
-                total += item.getQuantity();
+                total++;
             }
         }
-
         return total;
     }
 
-    public void recordTransaction(){
-
+    public void generateReceipt(Transaction transaction) {
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaction cannot be null");
+        }
+        if (transaction.getIsCompleted() && !transaction.getIsCancelled()) {
+            System.out.println("Transaction Receipt:");
+            System.out.println("--------------------");
+            transaction.displayTransactionDetails();
+        } else {
+            throw new StadiumShopException("Cannot generate receipt for an incomplete transaction");
+        }
     }
 
-    public void retrieveTransactionHistory(){
-
+    private void recordSpectatorTicket(Spectator spectator, Ticket ticket) {
+    if (spectator == null) {
+        throw new IllegalArgumentException("Spectator cannot be null");
+    } else if (ticket == null) {
+        throw new IllegalArgumentException("Ticket cannot be null");
     }
 
-    public void generateReceipt(){
-        
+    try (RandomAccessFile file = new RandomAccessFile("spectatorTickets.dat", "rw")) {
+        file.seek(file.length());
+
+        file.writeUTF(spectator.getIdNumber());
+        file.writeInt(ticket.getTicketID());
+
+    } catch (IOException e) {
+        System.err.println(e.getMessage());
+    }
+}
+    private void writeTransaction(RandomAccessFile file, String spectatorID, Transaction transaction)
+        throws IOException {
+
+        file.writeUTF(spectatorID);
+        file.writeInt(transaction.getSaleID());
+        file.writeUTF(transaction.getTransactionDate().toString());
+        file.writeDouble(transaction.calculatePreTaxAmount());
+        file.writeDouble(transaction.calculateTax());
+        file.writeDouble(transaction.calculateSubtotal());
+        file.writeDouble(transaction.getPaymentReceived());
+        file.writeInt(transaction.getItemCount());
+
+        for (int x = 0; x < transaction.getItemCount(); x++) {
+            TransactionItem item = transaction.getItem(x);
+
+            if (item.getProduct() != null) {
+                file.writeUTF("Product");
+                file.writeInt(item.getProduct().getProductID());
+                file.writeUTF(item.getProduct().getName());
+            } else {
+                file.writeUTF("Ticket");
+                file.writeInt(item.getTicket().getTicketID());
+                file.writeUTF(item.getTicket().getFixture().getId());
+            }
+
+            file.writeInt(item.getQuantity());
+            file.writeDouble(item.getPriceAtPurchase());
+            file.writeDouble(item.calculateLineTotal());
+        }
+    }
+
+    public void recordTransaction(Spectator spectator, Transaction transaction) {
+        if (spectator == null) {
+            throw new IllegalArgumentException("Spectator cannot be null");
+        } else if (transaction == null) {
+            throw new IllegalArgumentException("Transaction cannot be null");
+        } else if (!transaction.getIsCompleted()) {
+            throw new StadiumShopException("Cannot record an incomplete transaction");
+        }
+
+        try (RandomAccessFile file = new RandomAccessFile("transactions.dat", "rw")) {
+            file.seek(file.length());
+            writeTransaction(file, spectator.getIdNumber(), transaction);
+
+        } catch (IOException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    public void retrieveTransactionHistory() {
+        try (RandomAccessFile file = new RandomAccessFile("transactions.dat", "r")) {
+            while (file.getFilePointer() < file.length()) {
+
+                System.out.println("\n===== Transaction History =====");
+                System.out.println("Spectator ID: " + file.readUTF());
+                System.out.println("Sale ID: " + file.readInt());
+                System.out.println("Transaction Date: " + file.readUTF());
+                System.out.printf("Subtotal: $%.2f%n", file.readDouble());
+                System.out.printf("Tax: $%.2f%n", file.readDouble());
+                System.out.printf("Total: $%.2f%n", file.readDouble());
+                System.out.printf("Payment Received: $%.2f%n", file.readDouble());
+                int itemCount = file.readInt();
+                System.out.println("Items:");
+                for (int x = 0; x < itemCount; x++) {
+                    String itemType = file.readUTF();
+                    int itemID = file.readInt();
+                    String itemName = file.readUTF();
+                    int quantity = file.readInt();
+                    double price = file.readDouble();
+                    double lineTotal = file.readDouble();
+
+                    System.out.println("\nType: " + itemType);
+                    System.out.println("ID: " + itemID);
+                    System.out.println("Name / Fixture: " + itemName);
+                    System.out.println("Quantity: " + quantity);
+                    System.out.printf("Price: $%.2f%n", price);
+                    System.out.printf("Line Total: $%.2f%n", lineTotal);
+                }
+                System.out.println("------------------------------");
+            }
+        } catch (IOException e) {
+            System.err.println(e.getMessage());
+        }
     }
 }   
 
