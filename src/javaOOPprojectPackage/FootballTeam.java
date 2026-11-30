@@ -19,6 +19,12 @@ public class FootballTeam {
 	
 public 	FootballTeam(String teamName, String parish, String registrationNumber, int squadSize,  String leagueStatus)
 {
+	if (teamName == null || teamName.trim().isEmpty() || parish == null || parish.trim().isEmpty()
+			|| registrationNumber == null || registrationNumber.trim().isEmpty()
+			|| leagueStatus == null || leagueStatus.trim().isEmpty()) {
+			throw new IllegalArgumentException("Team name, parish, registration number, and status are required.");
+		}
+	
 	this.teamName=teamName;
 	this.parish=parish;
 	this.registrationNumber=registrationNumber;
@@ -169,15 +175,18 @@ public String getTeamName() {
 }
 
 public void setTeamName(String teamName) {
-	this.teamName = teamName;
+	if(teamName == null || teamName.trim().isEmpty())throw new IllegalArgumentException("Team nmae cannot be empty" );
+	this.teamName = teamName.trim();
 }
 
 public String getParish() {
+	
 	return parish;
 }
 
 public void setParish(String parish) {
-	this.parish = parish;
+	if(parish == null || parish.trim().isEmpty())throw new IllegalArgumentException("parish cannot be empty" );
+	this.parish = parish.trim();;
 }
 
 public String getRegistrationNumber() {
@@ -206,7 +215,8 @@ public String getLeagueStatus() {
 }
 
 public void setLeagueStatus(String leagueStatus) {
-	this.leagueStatus = leagueStatus;
+	if(leagueStatus == null || leagueStatus.trim().isEmpty())throw new IllegalArgumentException("parish cannot be empty" );
+	this.leagueStatus = leagueStatus.trim();
 }
 
 public int getPoints() {

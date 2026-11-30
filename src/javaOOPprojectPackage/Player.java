@@ -19,7 +19,11 @@ public class Player extends Person {
 		{
 			throw new TeamException("Age cannot be negative.");
 		}
-		this.position = position;
+		if (position == null || position.trim().isEmpty()) throw new IllegalArgumentException("Position cannot be empty.");
+		if (jerseynumber <= 0) throw new IllegalArgumentException("Jersey number must be positive.");
+		if (goals < 0) throw new TeamException("Goals cannot be negative.");
+		if (playingStatus == null || playingStatus.trim().isEmpty()) throw new IllegalArgumentException("Playing status cannot be empty.");
+		this.position = position.trim();
 		this.jerseynumber=jerseynumber;
 		this.goals=goals;
 		this.playingStatus=playingStatus;
@@ -58,7 +62,8 @@ public class Player extends Person {
 	}
 
 	public void setPosition(String position) {
-		this.position = position;
+		if (position == null || position.trim().isEmpty()) throw new IllegalArgumentException("Position cannot be empty.");
+		this.position = position.trim();
 	}
 
 	public int getJerseynumber() {
@@ -66,6 +71,7 @@ public class Player extends Person {
 	}
 
 	public void setJerseynumber(int jerseynumber) {
+		if (jerseynumber <= 0 ) throw new IllegalArgumentException("jersey cannot be empty.");
 		this.jerseynumber = jerseynumber;
 	}
 
@@ -86,7 +92,8 @@ public class Player extends Person {
 	}
 
 	public void setPlayingStatus(String playingStatus) {
-		this.playingStatus = playingStatus;
+		if(playingStatus == null || playingStatus.trim().isEmpty())throw new   IllegalArgumentException("playing status cannot be empty.");
+		this.playingStatus = playingStatus.trim();
 	}
 
 	@Override
