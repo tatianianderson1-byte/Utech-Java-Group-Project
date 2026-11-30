@@ -6,6 +6,13 @@ import java.util.ArrayList;
 import java.util.Scanner;
 import java.util.List;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.IOException;
+
 public class Main {
 	
 	    private static List<FootballTeam> teams = new ArrayList<>();
@@ -13,21 +20,27 @@ public class Main {
 	    private static StadiumFixtureManagement fixtureManager = new StadiumFixtureManagement();
 	    private static StadiumShop shop = new StadiumShop();
 	    private static LeagueCommissioner commissioner = new LeagueCommissioner("C001", "Devon Clarke", 45, "Male");
+	
+	    //One save file stores the program data so it can be restored next time.
+	private static final String SAVE_FILE = "kpfl-system.dat";
 
 	public static void main(String[] args) {
 		Scanner input = new Scanner(System.in);
-		MatchOperationsMenu matchMenu = new MatchOperationsMenu(fixtureManager,teams);
 		
-		try {
-			seedSampleData (teams, spectators, fixtureManager, commissioner);
-			
-		}catch(TeamException | FixtureException e)
-		{
-			System.out.println("Initial setup error: " + e.getMessage());
+		// on the very first run when no save file exists.
+		boolean loaded = loadSystemData();
+		if (!loaded) {
+			try {
+				seedSampleData(teams, spectators, fixtureManager, commissioner);
+			} catch (TeamException | FixtureException e) {
+				System.out.println("Initial setup error: " + e.getMessage());
+			}
 		}
+		MatchOperationsMenu matchMenu = new MatchOperationsMenu(fixtureManager,teams);
 		
 		while(true)
 		{
+			
 			// team, personnel, stadium, fixture, match, sales, reports, and save options.
 			System.out.println("\n=== JAMAICAN FOOTBALL LEAGUE & MATCH-DAY MANAGEMENT SYSTEM ===");
 			System.out.println("1. Team Management");
@@ -42,15 +55,12 @@ public class Main {
 			System.out.println("10. Management Reports");
 			System.out.println("11. Save System Data");
 			System.out.println("12. Exit");
-		System.out.print("Choose an option: ");
+			System.out.print("Choose an option: ");
 			
-		//Read menu choice as text first so invalid/non-numeric input does not crash the menu.
-		String raw = input.nextLine().trim();
+			String raw = input.nextLine().trim();
 			int choice;
-			
 			try { choice = Integer.parseInt(raw); }
-			catch (NumberFormatException ex) 
-			{ System.out.println("Please enter a number from 1 to 12."); continue; }
+			catch (NumberFormatException ex) { System.out.println("Please enter a number from 1 to 12."); continue; }
 			try {
 				switch(choice) {
 				case 1: teamMagementMenu(input); break;
@@ -63,16 +73,50 @@ public class Main {
 				case 8: processTicketSaleFlow(input); break;
 				case 9: shopMenu(input); break;
 				case 10: printReports(); break;
-				case 11: System.out.println("File persistence is planned for Week 4 and is not implemented in this prototype yet."); break;
-				case 12: System.out.println("Closing KPFL Management System."); input.close(); return;
+				case 11: saveSystemData(); break; // Save all core data to the save file.
+				case 12: saveSystemData(); System.out.println("Closing KPFL Management System."); input.close(); return; //Save automatically before exiting
 				default: System.out.println("Choose a valid option from 1 to 12.");
 			}
 			} catch(TeamException | FixtureException | IllegalArgumentException | IllegalStateException e) {
 				System.out.println("Error: " + e.getMessage());
 			}
 		}
+
 	}
 	
+	private static void saveSystemData() {
+		try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(SAVE_FILE))) {
+			
+            out.writeObject(new Object[] { teams, spectators, fixtureManager, commissioner });
+			System.out.println("System data saved to " + new File(SAVE_FILE).getAbsolutePath());
+		} catch (IOException e) {
+			System.out.println("Could not save system data: " + e.getMessage());
+		}
+	}
+
+	
+	private static boolean loadSystemData() {
+		File file = new File(SAVE_FILE);
+		if (!file.exists()) {
+			System.out.println("No saved data found. Starting with sample data.");
+			return false;
+		}
+		try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
+			
+            Object[] saved = (Object[]) in.readObject();
+            teams = (List<FootballTeam>) saved[0];
+            spectators = (List<Spectator>) saved[1];
+            fixtureManager = (StadiumFixtureManagement) saved[2];
+            commissioner = (LeagueCommissioner) saved[3];
+			System.out.println("Saved system data loaded successfully.");
+			return true;
+		} catch (IOException | ClassNotFoundException | ClassCastException e) {
+			System.out.println("Could not load saved data: " + e.getMessage());
+			System.out.println("Starting with sample data instead.");
+			return false;
+		}
+	}
+
 	
 	private static void teamMagementMenu(Scanner input )throws TeamException{
 		while(true)

@@ -1,9 +1,10 @@
 package javaOOPprojectPackage;
 
 import java.util.List;
+
 import java.util.ArrayList;
 
-public class FootballTeam {
+public class FootballTeam implements java.io.Serializable{
 	
 	private String teamName;
 	private String parish;
@@ -19,9 +20,7 @@ public class FootballTeam {
 	
 public 	FootballTeam(String teamName, String parish, String registrationNumber, int squadSize,  String leagueStatus)
 {
-	if (teamName == null || teamName.trim().isEmpty() || parish == null || parish.trim().isEmpty()
-			|| registrationNumber == null || registrationNumber.trim().isEmpty()
-			|| leagueStatus == null || leagueStatus.trim().isEmpty()) {
+	if (teamName == null || teamName.trim().isEmpty() || parish == null || parish.trim().isEmpty() || registrationNumber == null || registrationNumber.trim().isEmpty()|| leagueStatus == null || leagueStatus.trim().isEmpty()) {
 			throw new IllegalArgumentException("Team name, parish, registration number, and status are required.");
 		}
 	

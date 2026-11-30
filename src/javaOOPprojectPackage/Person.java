@@ -2,7 +2,7 @@ package javaOOPprojectPackage;
 
 
 //Parent abstract class.
-public abstract class Person {
+public abstract class Person implements java.io.Serializable{
 
 	//Encapsulation
 	//Attributes 

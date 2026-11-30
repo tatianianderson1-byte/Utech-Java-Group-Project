@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public final class Fixture {
+public final class Fixture implements java.io.Serializable{
     public enum Status { SCHEDULED, COMPLETED, CANCELLED }
 
     private final String id;
