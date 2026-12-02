@@ -11,13 +11,23 @@ public class Player extends Person {
 	private String playingStatus;
 	
 	//primary constructor
-	public Player(String idNumber, String name, int age, String gender,String position, int jerseynumber, int goals, String playingStatus)
+	public Player(String idNumber, String name, int age, String gender,String position, int jerseynumber, int goals, String playingStatus)throws TeamException
 	{
 		super(idNumber,name,age,gender);
-		this.position = position;
+		
+		if(age<0)
+		{
+			throw new TeamException("Age cannot be negative.");
+		}
+		if (position == null || position.trim().isEmpty()) throw new IllegalArgumentException("Position cannot be empty.");
+		if (jerseynumber <= 0) throw new IllegalArgumentException("Jersey number must be positive.");
+		if (goals < 0) throw new TeamException("Goals cannot be negative.");
+		if (playingStatus == null || playingStatus.trim().isEmpty()) throw new IllegalArgumentException("Playing status cannot be empty.");
+		this.position = position.trim();
 		this.jerseynumber=jerseynumber;
 		this.goals=goals;
 		this.playingStatus=playingStatus;
+		validatePlayer();
 		
 	}
 	
@@ -25,7 +35,7 @@ public class Player extends Person {
 	{
 		if(getAge() < minimum_age)
 		{
-			throw new TeamException("Player must be at least " + minimum_age + "years old");
+			throw new TeamException("Player must be at least " + minimum_age + " years old");
 		}
 	}
 	
@@ -52,7 +62,8 @@ public class Player extends Person {
 	}
 
 	public void setPosition(String position) {
-		this.position = position;
+		if (position == null || position.trim().isEmpty()) throw new IllegalArgumentException("Position cannot be empty.");
+		this.position = position.trim();
 	}
 
 	public int getJerseynumber() {
@@ -60,6 +71,7 @@ public class Player extends Person {
 	}
 
 	public void setJerseynumber(int jerseynumber) {
+		if (jerseynumber <= 0 ) throw new IllegalArgumentException("jersey cannot be empty.");
 		this.jerseynumber = jerseynumber;
 	}
 
@@ -67,7 +79,11 @@ public class Player extends Person {
 		return goals;
 	}
 
-	public void setGoals(int goals) {
+	public void setGoals(int goals)throws TeamException{
+		if(goals < 0)
+		{
+			throw new TeamException("Goals cannot be negative");
+		}
 		this.goals = goals;
 	}
 
@@ -76,7 +92,8 @@ public class Player extends Person {
 	}
 
 	public void setPlayingStatus(String playingStatus) {
-		this.playingStatus = playingStatus;
+		if(playingStatus == null || playingStatus.trim().isEmpty())throw new   IllegalArgumentException("playing status cannot be empty.");
+		this.playingStatus = playingStatus.trim();
 	}
 
 	@Override

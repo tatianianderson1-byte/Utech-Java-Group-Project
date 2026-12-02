@@ -15,6 +15,10 @@ public class Coach extends Person{
 		this.teamAssignment=teamAssignment;
 	}
 
+	private static String requiredText(String value, String field) {
+		if (value == null || value.trim().isEmpty()) throw new IllegalArgumentException(field + " cannot be empty.");
+		return value.trim();
+	}
 
 	//Getters and Setters
 	public String getQualification() {
