@@ -191,8 +191,7 @@ public final class MatchOperationsMenu {
             throw new FixtureException("Enter a whole number.");
         }
     }
-
-    // Run this class in Eclipse to try the menu with one sample fixture.
+    
     public static void main(String[] args) throws FixtureException {
         FootballTeam home = new FootballTeam("Kingston FC", "Kingston", "T1", 20, "Registered");
         FootballTeam away = new FootballTeam("Harbour FC", "Kingston", "T2", 20, "Registered");
